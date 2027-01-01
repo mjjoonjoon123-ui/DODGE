@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="ko">
 <head>
@@ -13,16 +12,23 @@ button:hover{background:#ededed}
 button:disabled{opacity:.4;cursor:not-allowed}
 .screen{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:#f7f7f7;overflow-y:auto;padding:20px}
 .screen.active{display:flex}
-.panel{width:min(520px,92vw);max-height:94vh;overflow-y:auto;padding:32px;background:white;border:1px solid #e3e3e3;text-align:center}
+.panel{position:relative;z-index:3;width:min(520px,92vw);max-height:94vh;overflow-y:auto;padding:32px;background:white;border:1px solid #e3e3e3;text-align:center}
 h1{font-size:38px;letter-spacing:5px;margin:0 0 12px}
 .sub{font-size:12px;color:#999;letter-spacing:2px;margin-bottom:35px}
 .menuButtons{display:flex;flex-direction:column;gap:12px}
+#menuScreen{overflow:hidden;background:#f7f7f7}
+#menuDemo{position:absolute;inset:0;width:100%;height:100%;z-index:1;opacity:.9}
+#menuScreen:after{content:"";position:absolute;inset:0;z-index:2;background:rgba(247,247,247,.32);pointer-events:none}
 #gameScreen{position:absolute;inset:0;display:none;background:#fff}
 #gameScreen.active{display:block}
 canvas{display:block;width:100%;height:100%}
 #hud{position:absolute;top:18px;left:22px;display:flex;gap:12px;pointer-events:none;font-size:14px;font-weight:bold;flex-wrap:wrap}
 .hudItem{background:rgba(255,255,255,.94);padding:10px 14px;border:1px solid #d9d9d9}
 #timerDisplay{position:absolute;top:16px;left:50%;transform:translateX(-50%);background:rgba(255,255,255,.94);border:1px solid #d9d9d9;padding:10px 24px;font-size:25px;font-weight:bold;letter-spacing:2px;pointer-events:none}
+#levelProgress{position:absolute;top:67px;left:50%;transform:translateX(-50%);width:min(260px,65vw);background:rgba(255,255,255,.94);border:1px solid #d9d9d9;padding:7px 10px;pointer-events:none}
+#levelProgressTop{display:flex;justify-content:space-between;font-size:10px;font-weight:bold;margin-bottom:5px}
+#levelBar{height:7px;background:#e8e8e8}
+#levelFill{height:100%;width:0;background:#333;transition:width .15s}
 #hpDisplay{position:absolute;top:72px;left:22px;background:rgba(255,255,255,.94);border:1px solid #d9d9d9;padding:9px 14px;font-size:13px;font-weight:bold;pointer-events:none}
 #minimap{position:absolute;right:20px;bottom:20px;width:190px;height:125px;border:1px solid #ccc;background:rgba(255,255,255,.9)}
 #abilityHud{position:absolute;right:225px;bottom:20px;display:flex;gap:10px;pointer-events:none}
@@ -34,8 +40,8 @@ canvas{display:block;width:100%;height:100%}
 #chargeFill{background:#e8bd27}
 #pauseText{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:rgba(255,255,255,.8);font-size:30px;font-weight:bold;letter-spacing:4px;pointer-events:none}
 #pauseText.show{display:flex}
-#shopList,#trailList{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:20px 0}
-.characterCard,.trailCard,.upgradeCard{border:1px solid #ddd;padding:14px;display:flex;flex-direction:column;align-items:center;gap:8px}
+#shopList,#trailList,#weaponList{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:20px 0}
+.characterCard,.trailCard,.upgradeCard,.weaponCard{border:1px solid #ddd;padding:14px;display:flex;flex-direction:column;align-items:center;gap:8px}
 .characterPreview{width:65px;height:65px}
 .trailPreview{width:65px;height:35px}
 .sectionTitle{font-size:16px;font-weight:bold;letter-spacing:2px;margin-top:30px;padding-bottom:12px;border-bottom:1px solid #ddd}
@@ -53,11 +59,17 @@ canvas{display:block;width:100%;height:100%}
 .upgradeCard h3{margin:0;font-size:17px}
 .upgradeCard p{font-size:13px;color:#777;margin:3px}
 .upgradeLevel{font-size:12px;color:#888}
+.weaponCard{min-height:145px}
+.weaponCard p{font-size:12px;color:#888;margin:0}
+.weaponLevel{font-size:11px;color:#777}
+#unlockNotice{position:absolute;top:115px;left:50%;transform:translateX(-50%);z-index:5;display:none;background:rgba(255,255,255,.96);border:2px solid #e2bd39;padding:14px 22px;text-align:center;font-weight:bold;pointer-events:none;min-width:230px}
+#unlockNotice.show{display:block}
 @media(max-width:650px){
  #abilityHud{right:10px;bottom:155px;gap:6px}
  .abilityBox{width:125px;padding:8px}
  #minimap{right:10px;bottom:10px;width:170px;height:112px}
  #timerDisplay{font-size:19px;padding:9px 14px}
+ #levelProgress{top:58px}
  #hud{top:12px;left:10px;gap:5px;font-size:11px}
  .hudItem{padding:8px}
  #hpDisplay{top:60px;left:10px}
@@ -67,17 +79,20 @@ canvas{display:block;width:100%;height:100%}
 <body>
 
 <div id="menuScreen" class="screen active">
+ <canvas id="menuDemo"></canvas>
  <div class="panel">
   <h1>DODGE</h1>
   <div class="sub">SURVIVE AS LONG AS YOU CAN</div>
   <div class="menuButtons">
    <button onclick="startGame()">GAME START</button>
    <button onclick="openShop()">CHARACTER / TRAIL SHOP</button>
+   <button onclick="openWeaponSelect()">WEAPON SELECT</button>
    <button onclick="openLevelUp()">LEVEL UP</button>
    <button onclick="openGameInfo()">GAME INFO</button>
    <button onclick="openEnemyInfo()">ENEMY INFO</button>
   </div>
   <p style="margin-top:28px;font-size:13px;color:#999">COINS : <span id="menuCoins">0</span></p>
+  <p style="font-size:11px;color:#aaa">EQUIPPED WEAPON : <span id="menuWeapon">PISTOL</span></p>
  </div>
 </div>
 
@@ -85,13 +100,20 @@ canvas{display:block;width:100%;height:100%}
  <div class="panel">
   <h1 style="font-size:27px">SHOP</h1>
   <div id="shopCoins">COINS : 0</div>
-
   <div class="sectionTitle">CHARACTER SHOP</div>
   <div id="shopList"></div>
-
   <div class="sectionTitle">TRAIL SHOP</div>
   <div id="trailList"></div>
+  <button onclick="showMenu()">BACK</button>
+ </div>
+</div>
 
+<div id="weaponScreen" class="screen">
+ <div class="panel">
+  <h1 style="font-size:27px">WEAPON SELECT</h1>
+  <p style="font-size:12px;color:#888">UNLOCK WEAPONS BY DEFEATING ENEMIES</p>
+  <p style="font-size:13px">PLAYER LEVEL : <b id="weaponPlayerLevel">1</b></p>
+  <div id="weaponList"></div>
   <button onclick="showMenu()">BACK</button>
  </div>
 </div>
@@ -121,6 +143,7 @@ canvas{display:block;width:100%;height:100%}
    <p>FIRE RATE : <span class="infoValue" id="infoFireRate">0.28</span></p>
    <p>TOTAL DAMAGE : <span class="infoValue" id="infoDamage">0</span></p>
    <p>TOTAL KILLS : <span class="infoValue" id="infoKills">0</span></p>
+   <p>EQUIPPED WEAPON : <span class="infoValue" id="infoWeapon">PISTOL</span></p>
   </div>
   <div class="infoBlock">
    <h3>NEXT LEVEL</h3>
@@ -128,11 +151,17 @@ canvas{display:block;width:100%;height:100%}
    <p>REMAINING KILLS : <span class="infoValue" id="infoRemainingKills">100</span></p>
   </div>
   <div class="infoBlock">
+   <h3>WEAPON UNLOCKS</h3>
+   <p>LV.1 : PISTOL</p><p>LV.10 : BURST FIRE</p>
+   <p>LV.20 : DUAL PISTOLS</p><p>LV.30 : LASER</p>
+   <p>LV.40 : SHOTGUN</p><p>LV.50 : MACHINE GUN</p>
+  </div>
+  <div class="infoBlock">
    <h3>CONTROLS</h3>
    <p>WASD / ARROW KEYS : MOVE</p>
    <p>SHIFT / SPACE : DASH</p>
    <p>HOLD LEFT MOUSE : AUTO SHOOT</p>
-   <p>HOLD RIGHT MOUSE 2 SECONDS : CHARGE</p>
+   <p>HOLD RIGHT MOUSE 1 SECOND : CHARGE</p>
    <p>CHARGED + LEFT CLICK : 10 BULLETS</p>
    <p>MOUSE CURSOR : AIM</p>
    <p>ESC : PAUSE / RESUME</p>
@@ -170,18 +199,20 @@ canvas{display:block;width:100%;height:100%}
 
 <div id="gameScreen">
  <canvas id="game"></canvas>
-
  <div id="hud">
   <div class="hudItem">COINS : <span id="coins">0</span></div>
   <div class="hudItem">LEVEL : <span id="gameLevel">1</span></div>
+  <div class="hudItem">WEAPON : <span id="gameWeapon">PISTOL</span></div>
  </div>
-
  <div id="timerDisplay">TIME : <span id="timer">0</span></div>
+ <div id="levelProgress">
+  <div id="levelProgressTop"><span>LEVEL <span id="progressLevel">1</span></span><span id="progressKills">100 KILLS LEFT</span></div>
+  <div id="levelBar"><div id="levelFill"></div></div>
+ </div>
  <div id="hpDisplay">HP : <span id="hpText">1 / 1</span></div>
-
  <div id="abilityHud">
   <div class="abilityBox">
-   <div class="abilityTop"><span>CHARGE</span><span id="chargeTime">0.0 / 2.0</span></div>
+   <div class="abilityTop"><span>CHARGE</span><span id="chargeTime">0.0 / 1.0</span></div>
    <div class="abilityBar"><div class="abilityFill" id="chargeFill"></div></div>
   </div>
   <div class="abilityBox">
@@ -189,8 +220,8 @@ canvas{display:block;width:100%;height:100%}
    <div class="abilityBar"><div class="abilityFill" id="dashFill"></div></div>
   </div>
  </div>
-
  <canvas id="minimap"></canvas>
+ <div id="unlockNotice"></div>
  <div id="pauseText">PAUSED</div>
 </div>
 
@@ -206,31 +237,24 @@ canvas{display:block;width:100%;height:100%}
 </div>
 
 <script>
-const canvas=document.getElementById("game");
-const ctx=canvas.getContext("2d");
-const mini=document.getElementById("minimap");
-const mctx=mini.getContext("2d");
+const canvas=document.getElementById("game"),ctx=canvas.getContext("2d");
+const mini=document.getElementById("minimap"),mctx=mini.getContext("2d");
+const menuCanvas=document.getElementById("menuDemo"),menuCtx=menuCanvas.getContext("2d");
 
 function readNumber(key,def){
  const v=Number(localStorage.getItem(key));
  return Number.isFinite(v)&&v>=0?v:def;
 }
-
 function readArray(key,def){
- try{
-  const v=JSON.parse(localStorage.getItem(key)||"");
-  return Array.isArray(v)?v:def;
- }catch(e){return def}
+ try{const v=JSON.parse(localStorage.getItem(key)||"");return Array.isArray(v)?v:def}
+ catch(e){return def}
 }
 
 let coins=readNumber("dodgeCoins",0);
-let owned=readArray("dodgeOwned",[0]);
-owned=owned.filter(i=>Number.isInteger(i)&&i>=0&&i<6);
+let owned=readArray("dodgeOwned",[0]).filter(i=>Number.isInteger(i)&&i>=0&&i<6);
 if(!owned.includes(0))owned.unshift(0);
-
 let equipped=readNumber("dodgeEquipped",0);
 if(!owned.includes(equipped))equipped=0;
-
 let totalKills=readNumber("dodgeKills",0);
 let totalDamage=readNumber("dodgeDamage",0);
 let level=readNumber("dodgeLevel",1);
@@ -258,13 +282,25 @@ const TRAIL_STYLES={
  orange:{name:"ORANGE",color:"#ff8b27",alpha:.55,size:16,price:100},
  cyan:{name:"CYAN",color:"#20cfe0",alpha:.6,size:17,price:150}
 };
-
 let ownedTrails=readArray("dodgeOwnedTrails",["basic"]);
 ownedTrails=ownedTrails.filter(id=>Object.prototype.hasOwnProperty.call(TRAIL_STYLES,id));
 if(!ownedTrails.includes("basic"))ownedTrails.unshift("basic");
-
 let equippedTrail=localStorage.getItem("dodgeEquippedTrail")||"basic";
 if(!ownedTrails.includes(equippedTrail))equippedTrail="basic";
+
+const WEAPONS=[
+ {id:"pistol",name:"PISTOL",level:1,description:"기본 단발 사격"},
+ {id:"burst",name:"BURST FIRE",level:10,description:"빠른 3연발 사격"},
+ {id:"dual",name:"DUAL PISTOLS",level:20,description:"양쪽에서 동시 발사"},
+ {id:"laser",name:"LASER",level:30,description:"직선형 레이저 공격"},
+ {id:"shotgun",name:"SHOTGUN",level:40,description:"여러 방향으로 퍼지는 탄환"},
+ {id:"machine",name:"MACHINE GUN",level:50,description:"매우 빠른 연속 사격"}
+];
+let unlockedWeapons=readArray("dodgeUnlockedWeapons",["pistol"]);
+if(!unlockedWeapons.includes("pistol"))unlockedWeapons.unshift("pistol");
+WEAPONS.forEach(w=>{if(level>=w.level&&!unlockedWeapons.includes(w.id))unlockedWeapons.push(w.id)});
+let equippedWeapon=localStorage.getItem("dodgeWeapon")||"pistol";
+if(!unlockedWeapons.includes(equippedWeapon))equippedWeapon="pistol";
 
 const WORLD={w:2200,h:1400};
 let W=0,H=0,dpr=1,player;
@@ -272,62 +308,26 @@ let enemies=[],bullets=[],enemyBullets=[],bombs=[],lasers=[],particles=[],trails
 let keys={},mouse={x:0,y:0};
 let running=false,paused=false;
 let elapsed=0,lastTime=0,spawnTimer=0,coinTimer=0,trailTimer=0;
-let camera={x:0,y:0};
-let lastDirection={x:0,y:-1};
-
-const DASH_DISTANCE=160;
-const DASH_COOLDOWN=2.2;
-const DASH_DURATION=.16;
-let dashCooldown=0;
-let dash=null;
-let charging=false;
-let chargeTime=0;
-let chargeReady=false;
-let mouseLeftDown=false;
-let fireTimer=0;
-let shakeTime=0;
-let shakePower=0;
+let camera={x:0,y:0},lastDirection={x:0,y:-1};
+const DASH_DISTANCE=160,DASH_COOLDOWN=2.2,DASH_DURATION=.16;
+let dashCooldown=0,dash=null,charging=false,chargeTime=0,chargeReady=false;
+let mouseLeftDown=false,fireTimer=0,burstQueue=0,burstTimer=0;
+let shakeTime=0,shakePower=0,noticeTimer=0;
+let audioContext=null;
 
 function maxHealth(){return 1+upgradeLevels.health}
 function playerSpeed(){return 310+upgradeLevels.speed*25}
-function fireInterval(){return Math.max(.08,.28-upgradeLevels.fireRate*.035)}
-function upgradeCost(type){return 20+upgradeLevels[type]*10}
-
-let audioContext=null;
-function playPop(){
- try{
-  const AudioCtx=window.AudioContext||window.webkitAudioContext;
-  if(!AudioCtx)return;
-  if(!audioContext)audioContext=new AudioCtx();
-  if(audioContext.state==="suspended")audioContext.resume();
-  const now=audioContext.currentTime;
-  const osc=audioContext.createOscillator();
-  const gain=audioContext.createGain();
-  const filter=audioContext.createBiquadFilter();
-  osc.type="triangle";
-  osc.frequency.setValueAtTime(150,now);
-  osc.frequency.exponentialRampToValueAtTime(48,now+.13);
-  filter.type="lowpass";
-  filter.frequency.setValueAtTime(700,now);
-  filter.frequency.exponentialRampToValueAtTime(120,now+.14);
-  gain.gain.setValueAtTime(.0001,now);
-  gain.gain.exponentialRampToValueAtTime(.22,now+.008);
-  gain.gain.exponentialRampToValueAtTime(.0001,now+.17);
-  osc.connect(filter);filter.connect(gain);gain.connect(audioContext.destination);
-  osc.start(now);osc.stop(now+.18);
- }catch(e){}
+function fireInterval(){
+ let base=Math.max(.08,.28-upgradeLevels.fireRate*.035);
+ if(equippedWeapon==="machine")base*=.32;
+ if(equippedWeapon==="burst")base*=.8;
+ return base;
 }
-
+function upgradeCost(type){return 20+upgradeLevels[type]*10}
 function killsRequiredForLevel(l){return 100+(l-1)*10}
 function getTotalKillsRequiredForLevel(target){
- let total=0;
- for(let i=1;i<target;i++)total+=killsRequiredForLevel(i);
+ let total=0;for(let i=1;i<target;i++)total+=killsRequiredForLevel(i);
  return total;
-}
-function updateLevel(){
- let changed=false;
- while(totalKills>=getTotalKillsRequiredForLevel(level+1)){level++;changed=true}
- if(changed)save();
 }
 function getRemainingKills(){
  return Math.max(0,getTotalKillsRequiredForLevel(level+1)-totalKills);
@@ -338,10 +338,11 @@ function resize(){
  W=window.innerWidth;H=window.innerHeight;
  canvas.width=W*dpr;canvas.height=H*dpr;
  ctx.setTransform(dpr,0,0,dpr,0,0);
+ menuCanvas.width=W*dpr;menuCanvas.height=H*dpr;
+ menuCtx.setTransform(dpr,0,0,dpr,0,0);
 }
 window.addEventListener("resize",resize);
-resize();
-mini.width=190;mini.height=125;
+resize();mini.width=190;mini.height=125;
 
 function save(){
  localStorage.setItem("dodgeCoins",coins);
@@ -355,85 +356,95 @@ function save(){
  localStorage.setItem("dodgeFireRateUpgrade",upgradeLevels.fireRate);
  localStorage.setItem("dodgeOwnedTrails",JSON.stringify(ownedTrails));
  localStorage.setItem("dodgeEquippedTrail",equippedTrail);
+ localStorage.setItem("dodgeUnlockedWeapons",JSON.stringify(unlockedWeapons));
+ localStorage.setItem("dodgeWeapon",equippedWeapon);
  updateCoins();
 }
-
 function updateCoins(){
  document.getElementById("menuCoins").textContent=coins;
  document.getElementById("coins").textContent=coins;
  updateInfoPages();
 }
-
 function updateInfoPages(){
  const remaining=getRemainingKills();
- document.getElementById("infoCoins").textContent=coins;
- document.getElementById("infoLevel").textContent=level;
- document.getElementById("infoPlayerLevel").textContent=level;
- document.getElementById("infoHealth").textContent=maxHealth();
- document.getElementById("infoSpeed").textContent=playerSpeed();
- document.getElementById("infoFireRate").textContent=fireInterval().toFixed(3)+"s";
- document.getElementById("infoDamage").textContent=totalDamage;
- document.getElementById("infoKills").textContent=totalKills;
- document.getElementById("infoRequiredKills").textContent=killsRequiredForLevel(level);
- document.getElementById("infoRemainingKills").textContent=remaining;
- document.getElementById("enemyInfoCoins").textContent=coins;
- document.getElementById("enemyInfoLevel").textContent=level;
- document.getElementById("gameLevel").textContent=level;
+ const fields={
+  infoCoins:coins,infoLevel:level,infoPlayerLevel:level,
+  infoHealth:maxHealth(),infoSpeed:playerSpeed(),
+  infoFireRate:fireInterval().toFixed(3)+"s",
+  infoDamage:totalDamage,infoKills:totalKills,
+  infoRequiredKills:killsRequiredForLevel(level),
+  infoRemainingKills:remaining,
+  enemyInfoCoins:coins,enemyInfoLevel:level,
+  gameLevel:level,weaponPlayerLevel:level,
+  infoWeapon:weaponName(equippedWeapon),
+  menuWeapon:weaponName(equippedWeapon),
+  gameWeapon:weaponName(equippedWeapon)
+ };
+ for(const [id,value] of Object.entries(fields)){
+  const el=document.getElementById(id);if(el)el.textContent=value;
+ }
+ updateProgressHud();
 }
 
-function hideScreens(){
- document.querySelectorAll(".screen").forEach(s=>s.classList.remove("active"));
+/* 수정: 다음 레벨까지 남은 킬 수를 표시 */
+function updateProgressHud(){
+ const start=getTotalKillsRequiredForLevel(level);
+ const required=killsRequiredForLevel(level);
+ const progress=Math.max(0,Math.min(required,totalKills-start));
+ const remaining=getRemainingKills();
+
+ const fill=document.getElementById("levelFill");
+ if(fill)fill.style.width=(progress/required*100)+"%";
+
+ const label=document.getElementById("progressKills");
+ if(label)label.textContent=remaining+" KILLS LEFT";
+
+ const lv=document.getElementById("progressLevel");
+ if(lv)lv.textContent=level;
 }
+
+function weaponName(id){
+ const w=WEAPONS.find(x=>x.id===id);return w?w.name:"PISTOL";
+}
+function hideScreens(){document.querySelectorAll(".screen").forEach(s=>s.classList.remove("active"))}
 function resetInputs(){
- keys={};
- mouseLeftDown=false;
- charging=false;
- chargeTime=0;
- chargeReady=false;
+ keys={};mouseLeftDown=false;charging=false;chargeTime=0;chargeReady=false;
+ burstQueue=0;
  document.getElementById("chargeFill").style.width="0%";
- document.getElementById("chargeTime").textContent="0.0 / 2.0";
+ document.getElementById("chargeTime").textContent="0.0 / 1.0";
 }
 function showMenu(){
  running=false;paused=false;resetInputs();dash=null;
  hideScreens();
  document.getElementById("gameScreen").classList.remove("active");
  document.getElementById("menuScreen").classList.add("active");
- updateCoins();
+ updateCoins();renderMenuDemo();
 }
 function openShop(){
- hideScreens();
- document.getElementById("shopScreen").classList.add("active");
- renderShop();
+ hideScreens();document.getElementById("shopScreen").classList.add("active");renderShop();
+}
+function openWeaponSelect(){
+ hideScreens();document.getElementById("weaponScreen").classList.add("active");renderWeapons();
 }
 function openLevelUp(){
- hideScreens();
- document.getElementById("levelUpScreen").classList.add("active");
- renderUpgrades();
+ hideScreens();document.getElementById("levelUpScreen").classList.add("active");renderUpgrades();
 }
 function openGameInfo(){
- hideScreens();
- document.getElementById("gameInfoScreen").classList.add("active");
- updateInfoPages();
+ hideScreens();document.getElementById("gameInfoScreen").classList.add("active");updateInfoPages();
 }
 function openEnemyInfo(){
- hideScreens();
- document.getElementById("enemyInfoScreen").classList.add("active");
- updateInfoPages();
+ hideScreens();document.getElementById("enemyInfoScreen").classList.add("active");updateInfoPages();
 }
 
 function renderShop(){
  document.getElementById("shopCoins").textContent="COINS : "+coins;
- const list=document.getElementById("shopList");
- list.innerHTML="";
+ const list=document.getElementById("shopList");list.innerHTML="";
  characters.forEach((c,i)=>{
-  const card=document.createElement("div");
-  card.className="characterCard";
-  const preview=document.createElement("canvas");
-  preview.width=80;preview.height=80;preview.className="characterPreview";
+  const card=document.createElement("div");card.className="characterCard";
+  const preview=document.createElement("canvas");preview.width=80;preview.height=80;preview.className="characterPreview";
   drawCharacter(preview.getContext("2d"),40,40,23,c);
   const name=document.createElement("b");name.textContent=c.name;
-  const price=document.createElement("small");
-  price.textContent=c.price===0?"FREE":c.price+" COINS";
+  const price=document.createElement("small");price.textContent=c.price===0?"FREE":c.price+" COINS";
   const button=document.createElement("button");
   if(owned.includes(i)){
    button.textContent=equipped===i?"EQUIPPED":"EQUIP";
@@ -445,582 +456,440 @@ function renderShop(){
     coins-=c.price;owned.push(i);equipped=i;save();renderShop();
    };
   }
-  card.append(preview,name,price,button);
-  list.appendChild(card);
+  card.append(preview,name,price,button);list.appendChild(card);
  });
-
- const trailList=document.getElementById("trailList");
- trailList.innerHTML="";
+ const trailList=document.getElementById("trailList");trailList.innerHTML="";
  Object.entries(TRAIL_STYLES).forEach(([id,t])=>{
-  const card=document.createElement("div");
-  card.className="trailCard";
-  const preview=document.createElement("canvas");
-  preview.width=100;preview.height=45;preview.className="trailPreview";
-  const pc=preview.getContext("2d");
-  pc.fillStyle="#f5f5f5";pc.fillRect(0,0,100,45);
+  const card=document.createElement("div");card.className="trailCard";
+  const preview=document.createElement("canvas");preview.width=100;preview.height=45;preview.className="trailPreview";
+  const pc=preview.getContext("2d");pc.fillStyle="#f5f5f5";pc.fillRect(0,0,100,45);
   pc.globalAlpha=.25;pc.fillStyle=t.color;pc.fillRect(12,12,28,21);
-  pc.globalAlpha=.55;pc.fillRect(35,12,28,21);
-  pc.globalAlpha=1;pc.fillStyle="#333";pc.fillRect(65,12,22,21);
+  pc.globalAlpha=.55;pc.fillRect(35,12,28,21);pc.globalAlpha=1;
+  pc.fillStyle="#333";pc.fillRect(65,12,22,21);
   const name=document.createElement("b");name.textContent=t.name;
-  const price=document.createElement("small");
-  price.textContent=t.price===0?"FREE":t.price+" COINS";
+  const price=document.createElement("small");price.textContent=t.price===0?"FREE":t.price+" COINS";
   const button=document.createElement("button");
   if(ownedTrails.includes(id)){
    button.textContent=equippedTrail===id?"EQUIPPED":"EQUIP";
-   button.onclick=()=>{
-    equippedTrail=id;save();renderShop();
-   };
+   button.onclick=()=>{equippedTrail=id;save();renderShop()};
   }else{
    button.textContent="BUY";
    button.onclick=()=>{
     if(coins<t.price){alert("코인이 부족합니다.");return}
-    coins-=t.price;
-    ownedTrails.push(id);
-    equippedTrail=id;
-    save();renderShop();
+    coins-=t.price;ownedTrails.push(id);equippedTrail=id;save();renderShop();
    };
   }
-  card.append(preview,name,price,button);
-  trailList.appendChild(card);
+  card.append(preview,name,price,button);trailList.appendChild(card);
  });
 }
-
+function renderWeapons(){
+ const list=document.getElementById("weaponList");list.innerHTML="";
+ document.getElementById("weaponPlayerLevel").textContent=level;
+ WEAPONS.forEach(w=>{
+  const card=document.createElement("div");card.className="weaponCard";
+  const title=document.createElement("b");title.textContent=w.name;
+  const desc=document.createElement("p");desc.textContent=w.description;
+  const lv=document.createElement("div");lv.className="weaponLevel";
+  lv.textContent="UNLOCK : LEVEL "+w.level;
+  const button=document.createElement("button");
+  if(unlockedWeapons.includes(w.id)){
+   button.textContent=equippedWeapon===w.id?"EQUIPPED":"EQUIP";
+   button.onclick=()=>{equippedWeapon=w.id;save();renderWeapons()};
+  }else{
+   button.textContent="LOCKED";
+   button.disabled=true;
+  }
+  card.append(title,desc,lv,button);list.appendChild(card);
+ });
+}
 function renderUpgrades(){
  document.getElementById("upgradeCoins").textContent=coins;
- const list=document.getElementById("upgradeList");
- list.innerHTML="";
+ const list=document.getElementById("upgradeList");list.innerHTML="";
  const upgrades=[
   {id:"health",name:"HEALTH",description:"최대 체력 +1",effect:"현재 체력도 1 회복"},
   {id:"speed",name:"SPEED",description:"이동속도 +25",effect:"더 빠르게 이동"},
   {id:"fireRate",name:"FIRE RATE",description:"발사 간격 감소",effect:"더 빠르게 연속 발사"}
  ];
  upgrades.forEach(u=>{
-  const cost=upgradeCost(u.id);
-  const card=document.createElement("div");
-  card.className="upgradeCard";
+  const cost=upgradeCost(u.id),card=document.createElement("div");card.className="upgradeCard";
   const title=document.createElement("h3");title.textContent=u.name;
   const desc=document.createElement("p");desc.textContent=u.description;
   const effect=document.createElement("p");effect.textContent=u.effect;
-  const lv=document.createElement("div");
-  lv.className="upgradeLevel";
-  lv.textContent="UPGRADE LEVEL : "+upgradeLevels[u.id];
-  const button=document.createElement("button");
-  button.textContent="UPGRADE  -  "+cost+" COINS";
-  button.disabled=coins<cost;
-  button.onclick=()=>buyUpgrade(u.id);
-  card.append(title,desc,effect,lv,button);
-  list.appendChild(card);
+  const lv=document.createElement("div");lv.className="upgradeLevel";lv.textContent="UPGRADE LEVEL : "+upgradeLevels[u.id];
+  const button=document.createElement("button");button.textContent="UPGRADE - "+cost+" COINS";
+  button.disabled=coins<cost;button.onclick=()=>buyUpgrade(u.id);
+  card.append(title,desc,effect,lv,button);list.appendChild(card);
  });
 }
-
 function buyUpgrade(type){
  if(!Object.prototype.hasOwnProperty.call(upgradeLevels,type))return;
- const cost=upgradeCost(type);
- if(coins<cost){alert("코인이 부족합니다.");return}
- coins-=cost;
- upgradeLevels[type]++;
-
- if(type==="health"&&player){
-  player.maxHealth=maxHealth();
-  player.health=Math.min(player.maxHealth,player.health+1);
- }
- if(type==="speed"&&player){
-  player.speed=playerSpeed();
- }
- save();
- renderUpgrades();
- updateInfoPages();
- updateHealthHud();
+ const cost=upgradeCost(type);if(coins<cost){alert("코인이 부족합니다.");return}
+ coins-=cost;upgradeLevels[type]++;
+ if(type==="health"&&player){player.maxHealth=maxHealth();player.health=Math.min(player.maxHealth,player.health+1)}
+ if(type==="speed"&&player)player.speed=playerSpeed();
+ save();renderUpgrades();updateInfoPages();updateHealthHud();
 }
-
 function updateHealthHud(){
  if(!player)return;
- document.getElementById("hpText").textContent=
-  Math.max(0,player.health)+" / "+player.maxHealth;
+ document.getElementById("hpText").textContent=Math.max(0,player.health)+" / "+player.maxHealth;
 }
 
 function startGame(){
- hideScreens();
- document.getElementById("gameScreen").classList.add("active");
- player={
-  x:WORLD.w/2,y:WORLD.h/2,r:19,
-  speed:playerSpeed(),
-  maxHealth:maxHealth(),
-  health:maxHealth(),
-  invulnerable:0,
-  vx:0,vy:0
- };
+ hideScreens();document.getElementById("gameScreen").classList.add("active");
+ player={x:WORLD.w/2,y:WORLD.h/2,r:19,speed:playerSpeed(),maxHealth:maxHealth(),health:maxHealth(),invulnerable:0,vx:0,vy:0};
  enemies=[];bullets=[];enemyBullets=[];bombs=[];lasers=[];particles=[];trails=[];
- elapsed=0;spawnTimer=0;coinTimer=0;trailTimer=0;
- fireTimer=0;
+ elapsed=0;spawnTimer=0;coinTimer=0;trailTimer=0;fireTimer=0;burstQueue=0;
  camera.x=player.x-W/2;camera.y=player.y-H/2;
- camera.x=Math.max(0,Math.min(WORLD.w-W,camera.x));
- camera.y=Math.max(0,Math.min(WORLD.h-H,camera.y));
- lastDirection={x:0,y:-1};
- dashCooldown=0;dash=null;shakeTime=0;shakePower=0;
+ camera.x=Math.max(0,Math.min(WORLD.w-W,camera.x));camera.y=Math.max(0,Math.min(WORLD.h-H,camera.y));
+ lastDirection={x:0,y:-1};dashCooldown=0;dash=null;shakeTime=0;shakePower=0;
  running=true;paused=false;resetInputs();
  document.getElementById("pauseText").classList.remove("show");
- updateHealthHud();
- lastTime=performance.now();
- updateInfoPages();
- requestAnimationFrame(loop);
+ document.getElementById("unlockNotice").classList.remove("show");
+ updateHealthHud();updateInfoPages();
+ lastTime=performance.now();requestAnimationFrame(loop);
 }
-
 function gameOver(){
  if(!running)return;
  running=false;resetInputs();dash=null;
  document.getElementById("gameOverText").innerHTML=
   "SURVIVAL TIME : "+Math.floor(elapsed)+" SECONDS"+
-  "<br>TOTAL KILLS : "+totalKills+
-  "<br>LEVEL : "+level+
-  "<br>TOTAL DAMAGE : "+totalDamage;
- hideScreens();
- document.getElementById("overScreen").classList.add("active");
- save();
+  "<br>TOTAL KILLS : "+totalKills+"<br>LEVEL : "+level+"<br>TOTAL DAMAGE : "+totalDamage;
+ hideScreens();document.getElementById("overScreen").classList.add("active");save();
 }
-
 function damagePlayer(){
  if(!running||!player||player.invulnerable>0)return;
- player.health--;
- player.invulnerable=.85;
- shakeTime=.2;shakePower=5;
- updateHealthHud();
+ player.health--;player.invulnerable=.85;shakeTime=.2;shakePower=5;updateHealthHud();
  if(player.health<=0)gameOver();
 }
 
-/* 기존 캐릭터 디자인 함수 - 수정하지 않음 */
+/* 캐릭터 디자인 */
 function drawCharacter(c,x,y,r,style){
- c.save();c.translate(x,y);
- c.fillStyle=style.color;c.strokeStyle=style.edge;c.lineWidth=3;
- c.beginPath();
- c.moveTo(0,-r);
- c.lineTo(r*.82,-r*.55);
- c.lineTo(r,r*.35);
- c.lineTo(r*.45,r);
- c.lineTo(-r*.45,r);
- c.lineTo(-r,r*.35);
- c.lineTo(-r*.82,-r*.55);
- c.closePath();c.fill();c.stroke();
- c.fillStyle=style.edge;c.globalAlpha=.22;
- c.fillRect(-r*.45,-r*.35,r*.9,r*.13);
- c.fillRect(-r*.25,r*.12,r*.5,r*.12);
- c.globalAlpha=1;
- c.beginPath();c.arc(0,0,r*.18,0,Math.PI*2);
- c.fillStyle=style.edge;c.fill();c.restore();
+ c.save();c.translate(x,y);c.fillStyle=style.color;c.strokeStyle=style.edge;c.lineWidth=3;
+ c.beginPath();c.moveTo(0,-r);c.lineTo(r*.82,-r*.55);c.lineTo(r,r*.35);
+ c.lineTo(r*.45,r);c.lineTo(-r*.45,r);c.lineTo(-r,r*.35);c.lineTo(-r*.82,-r*.55);
+ c.closePath();c.fill();c.stroke();c.fillStyle=style.edge;c.globalAlpha=.22;
+ c.fillRect(-r*.45,-r*.35,r*.9,r*.13);c.fillRect(-r*.25,r*.12,r*.5,r*.12);
+ c.globalAlpha=1;c.beginPath();c.arc(0,0,r*.18,0,Math.PI*2);c.fillStyle=style.edge;c.fill();c.restore();
 }
 function currentCharacter(){return characters[equipped]||characters[0]}
 
+function playPop(){
+ try{
+  const AudioCtx=window.AudioContext||window.webkitAudioContext;if(!AudioCtx)return;
+  if(!audioContext)audioContext=new AudioCtx();
+  if(audioContext.state==="suspended")audioContext.resume();
+  const now=audioContext.currentTime,osc=audioContext.createOscillator();
+  const gain=audioContext.createGain(),filter=audioContext.createBiquadFilter();
+  osc.type="triangle";osc.frequency.setValueAtTime(150,now);osc.frequency.exponentialRampToValueAtTime(48,now+.13);
+  filter.type="lowpass";filter.frequency.setValueAtTime(700,now);filter.frequency.exponentialRampToValueAtTime(120,now+.14);
+  gain.gain.setValueAtTime(.0001,now);gain.gain.exponentialRampToValueAtTime(.22,now+.008);
+  gain.gain.exponentialRampToValueAtTime(.0001,now+.17);
+  osc.connect(filter);filter.connect(gain);gain.connect(audioContext.destination);osc.start(now);osc.stop(now+.18);
+ }catch(e){}
+}
 function spawnBurst(x,y,color,count=14){
  for(let i=0;i<count;i++){
-  const a=Math.random()*Math.PI*2;
-  const speed=70+Math.random()*230;
-  particles.push({
-   x,y,vx:Math.cos(a)*speed,vy:Math.sin(a)*speed,
-   life:.35+Math.random()*.45,maxLife:.8,
-   size:3+Math.random()*5,color,kind:"square"
-  });
+  const a=Math.random()*Math.PI*2,s=70+Math.random()*230;
+  particles.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:.35+Math.random()*.45,maxLife:.8,size:3+Math.random()*5,color,kind:"square"});
  }
- shakeTime=Math.max(shakeTime,.12);
- shakePower=Math.max(shakePower,2.5);
+ shakeTime=Math.max(shakeTime,.12);shakePower=Math.max(shakePower,2.5);
 }
-
 function spawnDeathExplosion(x,y){
  const colors=["#ffe45c","#ffc928","#ff9b24","#ff741c","#fff2a1"];
  for(let i=0;i<42;i++){
-  const a=Math.random()*Math.PI*2;
-  const speed=100+Math.random()*360;
-  const size=3+Math.random()*8;
-  particles.push({
-   x:x+(Math.random()-.5)*8,y:y+(Math.random()-.5)*8,
-   vx:Math.cos(a)*speed,vy:Math.sin(a)*speed,
-   life:.45+Math.random()*.55,maxLife:1,size,
-   color:colors[Math.floor(Math.random()*colors.length)],
-   kind:"square"
-  });
+  const a=Math.random()*Math.PI*2,s=100+Math.random()*360;
+  particles.push({x:x+(Math.random()-.5)*8,y:y+(Math.random()-.5)*8,vx:Math.cos(a)*s,vy:Math.sin(a)*s,
+   life:.45+Math.random()*.55,maxLife:1,size:3+Math.random()*8,color:colors[Math.floor(Math.random()*colors.length)],kind:"square"});
  }
- particles.push({
-  x,y,vx:0,vy:0,life:.16,maxLife:.16,
-  size:38,color:"#fff3a6",kind:"flash"
- });
+ particles.push({x,y,vx:0,vy:0,life:.16,maxLife:.16,size:38,color:"#fff3a6",kind:"flash"});
  for(let i=0;i<12;i++){
-  const a=Math.random()*Math.PI*2;
-  const speed=60+Math.random()*130;
-  particles.push({
-   x,y,vx:Math.cos(a)*speed,vy:Math.sin(a)*speed,
-   life:.22+Math.random()*.2,maxLife:.42,
-   size:2+Math.random()*3,color:"#fff8cf",kind:"square"
-  });
+  const a=Math.random()*Math.PI*2,s=60+Math.random()*130;
+  particles.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:.22+Math.random()*.2,maxLife:.42,size:2+Math.random()*3,color:"#fff8cf",kind:"square"});
  }
- playPop();
- shakeTime=Math.max(shakeTime,.2);
- shakePower=Math.max(shakePower,5);
+ playPop();shakeTime=Math.max(shakeTime,.2);shakePower=Math.max(shakePower,5);
 }
-
-function spawnDust(x,y,dirX,dirY,count=4){
+function spawnDust(x,y,dx,dy,count=4){
  for(let i=0;i<count;i++){
-  particles.push({
-   x:x-dirX*8+(Math.random()-.5)*16,
-   y:y-dirY*8+(Math.random()-.5)*16,
-   vx:-dirX*(50+Math.random()*100)+(Math.random()-.5)*70,
-   vy:-dirY*(50+Math.random()*100)+(Math.random()-.5)*70,
-   life:.25+Math.random()*.2,maxLife:.45,
-   size:3+Math.random()*5,color:"#999",kind:"square"
-  });
+  particles.push({x:x-dx*8+(Math.random()-.5)*16,y:y-dy*8+(Math.random()-.5)*16,
+   vx:-dx*(50+Math.random()*100)+(Math.random()-.5)*70,vy:-dy*(50+Math.random()*100)+(Math.random()-.5)*70,
+   life:.25+Math.random()*.2,maxLife:.45,size:3+Math.random()*5,color:"#999",kind:"square"});
  }
 }
 
+/* 무기 해금 */
+function updateLevel(){
+ let changed=false;
+ while(totalKills>=getTotalKillsRequiredForLevel(level+1)){
+  level++;changed=true;
+  const weapon=WEAPONS.find(w=>w.level===level);
+  if(weapon&&!unlockedWeapons.includes(weapon.id)){
+   unlockedWeapons.push(weapon.id);
+   showUnlockNotice(weapon);
+  }
+ }
+ if(changed){save();updateInfoPages()}
+}
+function showUnlockNotice(weapon){
+ const el=document.getElementById("unlockNotice");
+ el.innerHTML="NEW WEAPON UNLOCKED<br><span style='font-size:19px;color:#b68a13'>"+weapon.name+"</span><br><small>메인 화면에서 교체하세요.</small>";
+ el.classList.add("show");noticeTimer=4;
+}
+
+/* 적 생성 및 공격 */
 function spawnEnemy(){
- const angle=Math.random()*Math.PI*2;
- const dist=Math.max(W,H)*.65+100;
- let x=player.x+Math.cos(angle)*dist;
- let y=player.y+Math.sin(angle)*dist;
- x=Math.max(40,Math.min(WORLD.w-40,x));
- y=Math.max(40,Math.min(WORLD.h-40,y));
+ const angle=Math.random()*Math.PI*2,dist=Math.max(W,H)*.65+100;
+ let x=player.x+Math.cos(angle)*dist,y=player.y+Math.sin(angle)*dist;
+ x=Math.max(40,Math.min(WORLD.w-40,x));y=Math.max(40,Math.min(WORLD.h-40,y));
  const types=["gunner","laser","bomber","chaser"];
- let type;
- if(elapsed<8)type=Math.random()<.7?"gunner":"chaser";
- else type=types[Math.floor(Math.random()*types.length)];
- const enemy={
-  type,x,y,r:21,hp:30,maxHp:30,
-  speed:60+Math.min(elapsed*1.2,90),
-  timer:1+Math.random()*1.5,
-  laser:null,bombTimer:1.5+Math.random()*1.5
- };
+ let type=elapsed<8?(Math.random()<.7?"gunner":"chaser"):types[Math.floor(Math.random()*types.length)];
+ const enemy={type,x,y,r:21,hp:30,maxHp:30,speed:60+Math.min(elapsed*1.2,90),timer:1+Math.random()*1.5,laser:null,bombTimer:1.5+Math.random()*1.5};
  if(type==="gunner")enemy.speed=45+Math.min(elapsed*.5,35);
  if(type==="laser")enemy.speed=35;
  if(type==="bomber")enemy.speed=38;
- if(type==="chaser"){
-  enemy.speed=125+Math.min(elapsed*1.1,80);
-  enemy.hp=50;enemy.maxHp=50;
- }
+ if(type==="chaser"){enemy.speed=125+Math.min(elapsed*1.1,80);enemy.hp=50;enemy.maxHp=50}
  enemies.push(enemy);
 }
-
 function shootEnemyBullet(e){
- const dx=player.x-e.x,dy=player.y-e.y,len=Math.hypot(dx,dy)||1;
- const speed=230+Math.min(elapsed*2,100);
+ const dx=player.x-e.x,dy=player.y-e.y,len=Math.hypot(dx,dy)||1,speed=230+Math.min(elapsed*2,100);
  enemyBullets.push({x:e.x,y:e.y,vx:dx/len*speed,vy:dy/len*speed,r:7});
 }
 function createLaser(e){
  const angle=Math.atan2(player.y-e.y,player.x-e.x);
- lasers.push({x:e.x,y:e.y,angle,warning:1.5,active:.45,finished:false});
- e.laser=true;
+ lasers.push({x:e.x,y:e.y,angle,warning:1.5,active:.45,finished:false});e.laser=true;
 }
 function getLaserEnd(l){
  const dx=Math.cos(l.angle),dy=Math.sin(l.angle);let t=Infinity;
- if(dx>0)t=Math.min(t,(WORLD.w-l.x)/dx);
- else if(dx<0)t=Math.min(t,(0-l.x)/dx);
- if(dy>0)t=Math.min(t,(WORLD.h-l.y)/dy);
- else if(dy<0)t=Math.min(t,(0-l.y)/dy);
- if(!Number.isFinite(t)||t<0)t=0;
- return{x:l.x+dx*t,y:l.y+dy*t};
+ if(dx>0)t=Math.min(t,(WORLD.w-l.x)/dx);else if(dx<0)t=Math.min(t,(0-l.x)/dx);
+ if(dy>0)t=Math.min(t,(WORLD.h-l.y)/dy);else if(dy<0)t=Math.min(t,(0-l.y)/dy);
+ if(!Number.isFinite(t)||t<0)t=0;return{x:l.x+dx*t,y:l.y+dy*t};
 }
 function throwBomb(e){
- bombs.push({
-  x:e.x,y:e.y,startX:e.x,startY:e.y,
-  targetX:player.x,targetY:player.y,progress:0,
-  flightTime:.85,fuse:1.8,state:"flying",
-  radius:100,explosionTime:.5,finished:false,hitPlayer:false
- });
+ bombs.push({x:e.x,y:e.y,startX:e.x,startY:e.y,targetX:player.x,targetY:player.y,progress:0,
+  flightTime:.85,fuse:1.8,state:"flying",radius:100,explosionTime:.5,finished:false,hitPlayer:false});
 }
-
 function getAimDirection(){
- const wx=mouse.x+camera.x,wy=mouse.y+camera.y;
- const dx=wx-player.x,dy=wy-player.y,len=Math.hypot(dx,dy)||1;
+ const wx=mouse.x+camera.x,wy=mouse.y+camera.y,dx=wx-player.x,dy=wy-player.y,len=Math.hypot(dx,dy)||1;
  return{x:dx/len,y:dy/len};
 }
-
+function addBullet(x,y,dx,dy,speed=720,r=5,extra={}){
+ bullets.push({x,y,vx:dx*speed,vy:dy*speed,r,...extra});
+}
 function fire(){
  if(!running||paused||charging)return;
- const d=getAimDirection();
- bullets.push({x:player.x,y:player.y,vx:d.x*720,vy:d.y*720,r:5});
+ const d=getAimDirection(),id=equippedWeapon;
+ if(id==="pistol"){
+  addBullet(player.x,player.y,d.x,d.y);
+ }else if(id==="burst"){
+  addBullet(player.x,player.y,d.x,d.y,760,5);
+  burstQueue=2;burstTimer=.075;
+ }else if(id==="dual"){
+  const px=-d.y*11,py=d.x*11;
+  addBullet(player.x+px,player.y+py,d.x,d.y,740,5);
+  addBullet(player.x-px,player.y-py,d.x,d.y,740,5);
+ }else if(id==="laser"){
+  bullets.push({x:player.x,y:player.y,vx:d.x*1250,vy:d.y*1250,r:9,beam:true,life:.18,damage:3});
+ }else if(id==="shotgun"){
+  for(let i=-3;i<=3;i++){
+   const a=Math.atan2(d.y,d.x)+i*.105;
+   addBullet(player.x,player.y,Math.cos(a),Math.sin(a),650,5);
+  }
+ }else if(id==="machine"){
+  const spread=(Math.random()-.5)*.075,a=Math.atan2(d.y,d.x)+spread;
+  addBullet(player.x,player.y,Math.cos(a),Math.sin(a),800,4);
+ }
 }
-
 function fireCharged(){
  if(!running||paused||!charging||!chargeReady)return;
- const d=getAimDirection();
- const spacing=13;
+ const d=getAimDirection(),spacing=13;
  for(let i=0;i<10;i++){
   const offset=(i-4.5)*spacing;
-  bullets.push({
-   x:player.x-d.x*offset,
-   y:player.y-d.y*offset,
-   vx:d.x*720,vy:d.y*720,
-   r:5,charged:true
-  });
+  bullets.push({x:player.x-d.x*offset,y:player.y-d.y*offset,vx:d.x*720,vy:d.y*720,r:5,charged:true});
  }
- spawnBurst(player.x,player.y,"#ffd94d",10);
- shakeTime=.18;shakePower=4;
- charging=false;chargeTime=0;chargeReady=false;
- mouseLeftDown=false;
+ spawnBurst(player.x,player.y,"#ffd94d",10);shakeTime=.18;shakePower=4;
+ charging=false;chargeTime=0;chargeReady=false;mouseLeftDown=false;
  document.getElementById("chargeFill").style.width="0%";
- document.getElementById("chargeTime").textContent="0.0 / 2.0";
+ document.getElementById("chargeTime").textContent="0.0 / 1.0";
 }
 
-/* WASD와 방향키 이동 */
+/* 이동 및 대시 */
 function getMoveInput(){
  let dx=0,dy=0;
  if(keys.ArrowLeft||keys.a)dx--;
  if(keys.ArrowRight||keys.d)dx++;
  if(keys.ArrowUp||keys.w)dy--;
  if(keys.ArrowDown||keys.s)dy++;
- const len=Math.hypot(dx,dy);
- if(len>0){dx/=len;dy/=len}
+ const len=Math.hypot(dx,dy);if(len>0){dx/=len;dy/=len}
  return{x:dx,y:dy};
 }
-
 function startDash(){
  if(!running||paused||dash||dashCooldown>0)return;
- const move=getMoveInput();
- let dx=move.x,dy=move.y;
+ const move=getMoveInput();let dx=move.x,dy=move.y;
  if(Math.hypot(dx,dy)===0){dx=lastDirection.x;dy=lastDirection.y}
  dash={x:dx,y:dy,remaining:DASH_DISTANCE,time:DASH_DURATION};
- dashCooldown=DASH_COOLDOWN;
- player.vx=dx*900;player.vy=dy*900;
+ dashCooldown=DASH_COOLDOWN;player.vx=dx*900;player.vy=dy*900;
  shakeTime=.12;shakePower=2.5;
 }
-
-/* 마우스 조작 */
 canvas.addEventListener("mousemove",e=>{
- const rect=canvas.getBoundingClientRect();
- mouse.x=e.clientX-rect.left;
- mouse.y=e.clientY-rect.top;
+ const rect=canvas.getBoundingClientRect();mouse.x=e.clientX-rect.left;mouse.y=e.clientY-rect.top;
 });
-
 canvas.addEventListener("mousedown",e=>{
  if(!running||paused)return;
  if(e.button===0){
   mouseLeftDown=true;
-  if(charging&&chargeReady){
-   fireCharged();
-  }else if(!charging){
-   fire();
-   fireTimer=fireInterval();
-  }
+  if(charging&&chargeReady)fireCharged();
+  else if(!charging){fire();fireTimer=fireInterval()}
  }
  if(e.button===2&&!charging){
   charging=true;chargeTime=0;chargeReady=false;
   document.getElementById("chargeFill").style.width="0%";
-  document.getElementById("chargeTime").textContent="0.0 / 2.0";
+  document.getElementById("chargeTime").textContent="0.0 / 1.0";
  }
 });
-
 window.addEventListener("mouseup",e=>{
  if(e.button===0)mouseLeftDown=false;
  if(e.button===2&&charging){
   charging=false;chargeTime=0;chargeReady=false;
   document.getElementById("chargeFill").style.width="0%";
-  document.getElementById("chargeTime").textContent="0.0 / 2.0";
+  document.getElementById("chargeTime").textContent="0.0 / 1.0";
  }
 });
-
 canvas.addEventListener("contextmenu",e=>e.preventDefault());
-
-function setKey(e,value){
- const key=e.key.length===1?e.key.toLowerCase():e.key;
- keys[key]=value;
-}
-
+function setKey(e,value){const key=e.key.length===1?e.key.toLowerCase():e.key;keys[key]=value}
 window.addEventListener("keydown",e=>{
  const key=e.key.toLowerCase();
  if(["arrowup","arrowdown","arrowleft","arrowright"," "].includes(key))e.preventDefault();
-
- if((e.code==="Space"||e.code==="ShiftLeft"||e.code==="ShiftRight")&&!e.repeat){
-  startDash();
- }
+ if((e.code==="Space"||e.code==="ShiftLeft"||e.code==="ShiftRight")&&!e.repeat)startDash();
  setKey(e,true);
-
  if(e.key==="Escape"&&running&&!e.repeat){
-  paused=!paused;
-  document.getElementById("pauseText").classList.toggle("show",paused);
-  if(!paused){
-   lastTime=performance.now();
-   requestAnimationFrame(loop);
-  }
+  paused=!paused;document.getElementById("pauseText").classList.toggle("show",paused);
+  if(!paused){lastTime=performance.now();requestAnimationFrame(loop)}
  }
 });
-
 window.addEventListener("keyup",e=>setKey(e,false));
-window.addEventListener("blur",()=>{
- resetInputs();
- if(dash)dash=null;
-});
+window.addEventListener("blur",()=>{resetInputs();if(dash)dash=null});
 
 function distanceToSegment(px,py,x1,y1,x2,y2){
  const dx=x2-x1,dy=y2-y1,length=dx*dx+dy*dy;
  if(length===0)return Math.hypot(px-x1,py-y1);
- let t=((px-x1)*dx+(py-y1)*dy)/length;
- t=Math.max(0,Math.min(1,t));
+ let t=((px-x1)*dx+(py-y1)*dy)/length;t=Math.max(0,Math.min(1,t));
  return Math.hypot(px-(x1+t*dx),py-(y1+t*dy));
 }
-
 function updateTrail(dt){
  trailTimer+=dt;
  const moving=Math.hypot(player.vx,player.vy)>45;
  if(moving&&trailTimer>=.025){
-  trails.push({
-   x:player.x,y:player.y,
-   life:dash?.24:.3,
-   maxLife:dash?.24:.3,
-   dash:!!dash
-  });
-  trailTimer=0;
+  trails.push({x:player.x,y:player.y,life:dash?.24:.3,maxLife:dash?.24:.3,dash:!!dash});trailTimer=0;
  }
- for(const t of trails)t.life-=dt;
- trails=trails.filter(t=>t.life>0);
+ for(const t of trails)t.life-=dt;trails=trails.filter(t=>t.life>0);
 }
-
 function updatePlayer(dt){
- const move=getMoveInput();
- let mx=move.x,my=move.y;
+ const move=getMoveInput();let mx=move.x,my=move.y;
  if(Math.hypot(mx,my)>0)lastDirection={x:mx,y:my};
-
  if(dash){
   const step=Math.min(dash.remaining,DASH_DISTANCE*dt/DASH_DURATION);
-  player.x+=dash.x*step;
-  player.y+=dash.y*step;
-  dash.remaining-=step;
-  dash.time-=dt;
-  player.vx=dash.x*(DASH_DISTANCE/DASH_DURATION);
-  player.vy=dash.y*(DASH_DISTANCE/DASH_DURATION);
+  player.x+=dash.x*step;player.y+=dash.y*step;dash.remaining-=step;dash.time-=dt;
+  player.vx=dash.x*(DASH_DISTANCE/DASH_DURATION);player.vy=dash.y*(DASH_DISTANCE/DASH_DURATION);
   spawnDust(player.x,player.y,dash.x,dash.y,2);
-  if(dash.remaining<=0||dash.time<=0){
-   dash=null;
-   player.vx=0;player.vy=0;
-  }
+  if(dash.remaining<=0||dash.time<=0){dash=null;player.vx=0;player.vy=0}
  }else{
-  const targetX=mx*player.speed,targetY=my*player.speed;
-  const rate=Math.hypot(mx,my)>0?8:3.8;
+  const targetX=mx*player.speed,targetY=my*player.speed,rate=Math.hypot(mx,my)>0?8:3.8;
   const blend=1-Math.exp(-rate*dt);
-  player.vx+=(targetX-player.vx)*blend;
-  player.vy+=(targetY-player.vy)*blend;
+  player.vx+=(targetX-player.vx)*blend;player.vy+=(targetY-player.vy)*blend;
   if(Math.abs(player.vx)<1&&mx===0)player.vx=0;
   if(Math.abs(player.vy)<1&&my===0)player.vy=0;
-  player.x+=player.vx*dt;
-  player.y+=player.vy*dt;
+  player.x+=player.vx*dt;player.y+=player.vy*dt;
  }
  player.x=Math.max(player.r,Math.min(WORLD.w-player.r,player.x));
  player.y=Math.max(player.r,Math.min(WORLD.h-player.r,player.y));
 }
-
 function updateAbilityHud(){
- const chargePercent=Math.min(100,chargeTime/2*100);
- document.getElementById("chargeFill").style.width=chargePercent+"%";
- document.getElementById("chargeTime").textContent=
-  chargeReady?"READY":Math.min(2,chargeTime).toFixed(1)+" / 2.0";
-
+ document.getElementById("chargeFill").style.width=Math.min(100,chargeTime*100)+"%";
+ document.getElementById("chargeTime").textContent=chargeReady?"READY":Math.min(1,chargeTime).toFixed(1)+" / 1.0";
  const dashPercent=(1-dashCooldown/DASH_COOLDOWN)*100;
  document.getElementById("dashFill").style.width=dashPercent+"%";
- document.getElementById("dashStatus").textContent=
-  dashCooldown<=0?"READY":dashCooldown.toFixed(1)+"s";
+ document.getElementById("dashStatus").textContent=dashCooldown<=0?"READY":dashCooldown.toFixed(1)+"s";
+}
+
+/* 수정: 킬 등록 시 남은 킬 수 즉시 갱신 */
+function registerKill(e){
+ if(!e || e.dead || e.hp>0)return;
+
+ e.dead=true;
+ spawnDeathExplosion(e.x,e.y);
+ coins+=10;
+ totalKills++;
+
+ updateLevel();
+ updateProgressHud();
+ updateInfoPages();
+ updateCoins();
+ save();
 }
 
 function update(dt){
- elapsed+=dt;
- dashCooldown=Math.max(0,dashCooldown-dt);
+ elapsed+=dt;dashCooldown=Math.max(0,dashCooldown-dt);
  if(player.invulnerable>0)player.invulnerable=Math.max(0,player.invulnerable-dt);
-
- if(charging&&!chargeReady){
-  chargeTime+=dt;
-  if(chargeTime>=2){
-   chargeTime=2;
-   chargeReady=true;
-  }
- }
+ if(charging&&!chargeReady){chargeTime+=dt;if(chargeTime>=1){chargeTime=1;chargeReady=true}}
  updateAbilityHud();
 
- /* 누르고 있는 동안 자동 발사 */
  if(mouseLeftDown&&running&&!paused&&!charging){
   fireTimer-=dt;
-  if(fireTimer<=0){
-   fire();
-   fireTimer=fireInterval();
+  if(fireTimer<=0){fire();fireTimer=fireInterval()}
+ }
+ if(burstQueue>0){
+  burstTimer-=dt;
+  if(burstTimer<=0){
+   const d=getAimDirection();addBullet(player.x,player.y,d.x,d.y,760,5);
+   burstQueue--;burstTimer=.075;
   }
  }
-
  coinTimer+=dt;
- while(coinTimer>=1){
-  coins++;
-  coinTimer-=1;
-  save();
- }
-
+ while(coinTimer>=1){coins++;coinTimer-=1;save()}
  spawnTimer+=dt;
  const spawnDelay=Math.max(.45,1.8-elapsed*.012);
- if(spawnTimer>=spawnDelay){
-  spawnTimer=0;
-  spawnEnemy();
- }
-
- updatePlayer(dt);
- updateTrail(dt);
+ if(spawnTimer>=spawnDelay){spawnTimer=0;spawnEnemy()}
+ updatePlayer(dt);updateTrail(dt);
 
  const targetX=Math.max(0,Math.min(WORLD.w-W,player.x-W/2));
  const targetY=Math.max(0,Math.min(WORLD.h-H,player.y-H/2));
  const camBlend=1-Math.exp(-7*dt);
- camera.x+=(targetX-camera.x)*camBlend;
- camera.y+=(targetY-camera.y)*camBlend;
+ camera.x+=(targetX-camera.x)*camBlend;camera.y+=(targetY-camera.y)*camBlend;
 
- /* 적 행동 */
  for(const e of enemies){
-  let dx=player.x-e.x,dy=player.y-e.y,d=Math.hypot(dx,dy)||1;
-  const nx=dx/d,ny=dy/d;
+  const dx=player.x-e.x,dy=player.y-e.y,d=Math.hypot(dx,dy)||1,nx=dx/d,ny=dy/d;
   if(e.type==="gunner"){
    if(d>270){e.x+=nx*e.speed*dt;e.y+=ny*e.speed*dt}
    else if(d<190){e.x-=nx*e.speed*.7*dt;e.y-=ny*e.speed*.7*dt}
-   e.timer-=dt;
-   if(e.timer<=0){
-    shootEnemyBullet(e);
-    e.timer=Math.max(.65,1.8-elapsed*.005)+Math.random()*.5;
-   }
+   e.timer-=dt;if(e.timer<=0){shootEnemyBullet(e);e.timer=Math.max(.65,1.8-elapsed*.005)+Math.random()*.5}
   }
   if(e.type==="laser"){
    if(d>400){e.x+=nx*e.speed*dt;e.y+=ny*e.speed*dt}
-   e.timer-=dt;
-   if(e.timer<=0&&!e.laser){
-    createLaser(e);e.timer=3.4+Math.random()*1.1;
-   }
+   e.timer-=dt;if(e.timer<=0&&!e.laser){createLaser(e);e.timer=3.4+Math.random()*1.1}
   }
   if(e.type==="bomber"){
    if(d>350){e.x+=nx*e.speed*dt;e.y+=ny*e.speed*dt}
-   e.bombTimer-=dt;
-   if(e.bombTimer<=0){
-    throwBomb(e);e.bombTimer=3+Math.random()*1.2;
-   }
+   e.bombTimer-=dt;if(e.bombTimer<=0){throwBomb(e);e.bombTimer=3+Math.random()*1.2}
   }
-  if(e.type==="chaser"){
-   e.x+=nx*e.speed*dt;e.y+=ny*e.speed*dt;
-  }
-  if(d<e.r+player.r)damagePlayer();
-  if(!running)return;
+  if(e.type==="chaser"){e.x+=nx*e.speed*dt;e.y+=ny*e.speed*dt}
+  if(d<e.r+player.r)damagePlayer();if(!running)return;
  }
 
- /* 플레이어 총알 */
  for(const b of bullets){
   b.x+=b.vx*dt;b.y+=b.vy*dt;
+  if(b.beam){b.life-=dt;if(b.life<=0)b.dead=true}
   for(const e of enemies){
-   if(e.hp>0&&Math.hypot(b.x-e.x,b.y-e.y)<e.r+b.r){
-    const damage=Math.min(5,e.hp);
-    e.hp-=damage;
-    totalDamage+=damage;
-    b.dead=true;
-    if(e.hp<=0){
-     e.dead=true;
-     spawnDeathExplosion(e.x,e.y);
-     coins+=10;
-     totalKills++;
-     updateLevel();
-     updateCoins();
-     save();
-    }
-    break;
+   if(!e.dead&&e.hp>0&&Math.hypot(b.x-e.x,b.y-e.y)<e.r+b.r){
+    const damage=Math.min(b.damage||5,e.hp);
+    e.hp-=damage;totalDamage+=damage;
+    if(!b.beam)b.dead=true;
+    if(e.hp<=0)registerKill(e);
+    if(!b.beam)break;
    }
   }
  }
  bullets=bullets.filter(b=>!b.dead&&b.x>=0&&b.y>=0&&b.x<=WORLD.w&&b.y<=WORLD.h);
  enemies=enemies.filter(e=>!e.dead);
 
- /* 적 총알 */
  for(const b of enemyBullets){
   b.x+=b.vx*dt;b.y+=b.vy*dt;
   if(Math.hypot(b.x-player.x,b.y-player.y)<b.r+player.r)damagePlayer();
@@ -1028,227 +897,141 @@ function update(dt){
  }
  enemyBullets=enemyBullets.filter(b=>b.x>=0&&b.y>=0&&b.x<=WORLD.w&&b.y<=WORLD.h);
 
- /* 레이저 */
  for(const l of lasers){
   if(l.warning>0)l.warning-=dt;
   else if(l.active>0){
-   l.active-=dt;
-   const end=getLaserEnd(l);
-   if(distanceToSegment(player.x,player.y,l.x,l.y,end.x,end.y)<player.r+7){
-    damagePlayer();
-   }
+   l.active-=dt;const end=getLaserEnd(l);
+   if(distanceToSegment(player.x,player.y,l.x,l.y,end.x,end.y)<player.r+7)damagePlayer();
   }else l.finished=true;
   if(!running)return;
  }
  lasers=lasers.filter(l=>!l.finished);
  for(const e of enemies){
   if(e.type==="laser"&&e.laser){
-   const stillActive=lasers.some(l=>l.x===e.x&&l.y===e.y);
-   if(!stillActive)e.laser=false;
+   const active=lasers.some(l=>Math.hypot(l.x-e.x,l.y-e.y)<2);
+   if(!active)e.laser=false;
   }
  }
-
- /* 폭탄 */
  for(const b of bombs){
   if(b.state==="flying"){
-   b.progress+=dt/b.flightTime;
-   const t=Math.min(b.progress,1);
-   b.x=b.startX+(b.targetX-b.startX)*t;
-   b.y=b.startY+(b.targetY-b.startY)*t;
-   b.height=Math.sin(t*Math.PI)*65;
-   if(b.progress>=1)b.state="fuse";
+   b.progress+=dt/b.flightTime;const t=Math.min(b.progress,1);
+   b.x=b.startX+(b.targetX-b.startX)*t;b.y=b.startY+(b.targetY-b.startY)*t;
+   b.height=Math.sin(t*Math.PI)*65;if(b.progress>=1)b.state="fuse";
   }else if(b.state==="fuse"){
    b.fuse-=dt;
-   if(b.fuse<=0){
-    b.state="exploding";
-    spawnBurst(b.x,b.y,"#d94b4b",30);
-    playPop();
-    shakeTime=.3;shakePower=6;
-   }
+   if(b.fuse<=0){b.state="exploding";spawnBurst(b.x,b.y,"#d94b4b",30);playPop();shakeTime=.3;shakePower=6}
   }else if(b.state==="exploding"){
    b.explosionTime-=dt;
-   if(!b.hitPlayer&&Math.hypot(player.x-b.x,player.y-b.y)<b.radius){
-    b.hitPlayer=true;
-    damagePlayer();
-   }
+   if(!b.hitPlayer&&Math.hypot(player.x-b.x,player.y-b.y)<b.radius){b.hitPlayer=true;damagePlayer()}
    if(b.explosionTime<=0)b.finished=true;
   }
   if(!running)return;
  }
  bombs=bombs.filter(b=>!b.finished);
-
- /* 파티클 물리 */
  for(const p of particles){
-  p.life-=dt;
-  p.x+=p.vx*dt;p.y+=p.vy*dt;
-  p.vx*=Math.exp(-2.5*dt);
-  p.vy*=Math.exp(-2.5*dt);
+  p.life-=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.vx*=Math.exp(-2.5*dt);p.vy*=Math.exp(-2.5*dt);
  }
  particles=particles.filter(p=>p.life>0);
-
  if(shakeTime>0)shakeTime=Math.max(0,shakeTime-dt);
+ if(noticeTimer>0){
+  noticeTimer-=dt;
+  if(noticeTimer<=0)document.getElementById("unlockNotice").classList.remove("show");
+ }
 }
 
+/* 그리기 */
 function drawGrid(){
  ctx.fillStyle="#f4f4f4";ctx.fillRect(0,0,W,H);
- const size=40;
- ctx.strokeStyle="#d2d2d2";ctx.lineWidth=1;ctx.beginPath();
- for(let x=-camera.x%size;x<W;x+=size){
-  ctx.moveTo(x,0);ctx.lineTo(x,H);
- }
- for(let y=-camera.y%size;y<H;y+=size){
-  ctx.moveTo(0,y);ctx.lineTo(W,y);
- }
+ const size=40;ctx.strokeStyle="#d2d2d2";ctx.lineWidth=1;ctx.beginPath();
+ for(let x=-camera.x%size;x<W;x+=size){ctx.moveTo(x,0);ctx.lineTo(x,H)}
+ for(let y=-camera.y%size;y<H;y+=size){ctx.moveTo(0,y);ctx.lineTo(W,y)}
  ctx.stroke();
 }
-
 function drawEnemy(e){
  ctx.save();ctx.translate(e.x,e.y);ctx.lineWidth=3;
  if(e.type==="gunner"){
-  ctx.fillStyle="#f0dada";ctx.strokeStyle="#b85b5b";
-  ctx.beginPath();ctx.moveTo(0,-e.r-3);ctx.lineTo(e.r+3,0);ctx.lineTo(0,e.r+3);ctx.lineTo(-e.r-3,0);ctx.closePath();ctx.fill();ctx.stroke();
+  ctx.fillStyle="#f0dada";ctx.strokeStyle="#b85b5b";ctx.beginPath();
+  ctx.moveTo(0,-e.r-3);ctx.lineTo(e.r+3,0);ctx.lineTo(0,e.r+3);ctx.lineTo(-e.r-3,0);ctx.closePath();ctx.fill();ctx.stroke();
   ctx.fillStyle="#b85b5b";ctx.beginPath();ctx.arc(0,0,5,0,Math.PI*2);ctx.fill();ctx.fillRect(-2,-13,4,26);ctx.fillRect(-13,-2,26,4);
  }else if(e.type==="laser"){
-  ctx.fillStyle="#dceaf4";ctx.strokeStyle="#528bb6";
-  ctx.beginPath();ctx.moveTo(0,-e.r-5);ctx.lineTo(e.r+5,e.r);ctx.lineTo(-e.r-5,e.r);ctx.closePath();ctx.fill();ctx.stroke();
+  ctx.fillStyle="#dceaf4";ctx.strokeStyle="#528bb6";ctx.beginPath();ctx.moveTo(0,-e.r-5);ctx.lineTo(e.r+5,e.r);ctx.lineTo(-e.r-5,e.r);ctx.closePath();ctx.fill();ctx.stroke();
   ctx.fillStyle="#528bb6";ctx.fillRect(-5,-7,10,18);ctx.beginPath();ctx.arc(0,-7,5,0,Math.PI*2);ctx.fill();
  }else if(e.type==="bomber"){
   ctx.fillStyle="#f3e5cf";ctx.strokeStyle="#bb8b4d";ctx.fillRect(-e.r,-e.r,e.r*2,e.r*2);ctx.strokeRect(-e.r,-e.r,e.r*2,e.r*2);
   ctx.fillStyle="#bb8b4d";ctx.beginPath();ctx.arc(0,0,8,0,Math.PI*2);ctx.fill();ctx.fillRect(-3,-e.r-6,6,9);
  }else{
   ctx.fillStyle="#e5dff0";ctx.strokeStyle="#8874ac";ctx.beginPath();
-  for(let i=0;i<6;i++){
-   const a=Math.PI/3*i-Math.PI/6;
-   const x=Math.cos(a)*(e.r+3),y=Math.sin(a)*(e.r+3);
-   if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);
-  }
-  ctx.closePath();ctx.fill();ctx.stroke();
-  ctx.fillStyle="#8874ac";ctx.beginPath();ctx.arc(0,0,5,0,Math.PI*2);ctx.fill();
+  for(let i=0;i<6;i++){const a=Math.PI/3*i-Math.PI/6,x=Math.cos(a)*(e.r+3),y=Math.sin(a)*(e.r+3);if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y)}
+  ctx.closePath();ctx.fill();ctx.stroke();ctx.fillStyle="#8874ac";ctx.beginPath();ctx.arc(0,0,5,0,Math.PI*2);ctx.fill();
  }
- ctx.restore();
- ctx.fillStyle="#e5e5e5";ctx.fillRect(e.x-18,e.y-e.r-14,36,4);
+ ctx.restore();ctx.fillStyle="#e5e5e5";ctx.fillRect(e.x-18,e.y-e.r-14,36,4);
  ctx.fillStyle="#777";ctx.fillRect(e.x-18,e.y-e.r-14,36*Math.max(0,e.hp/e.maxHp),4);
 }
-
-/* 대시 잔상은 기존 파란색 유지, 일반 잔상은 장착 색상 사용 */
 function drawTrail(){
  const style=TRAIL_STYLES[equippedTrail]||TRAIL_STYLES.basic;
  for(const t of trails){
-  const alpha=Math.max(0,t.life/t.maxLife);
-  ctx.save();
+  const alpha=Math.max(0,t.life/t.maxLife);ctx.save();
   if(t.dash){
-   ctx.globalAlpha=alpha*.88;
-   ctx.shadowColor="#087dff";
-   ctx.shadowBlur=22;
-   ctx.fillStyle="#087dff";
-   ctx.fillRect(t.x-15,t.y-15,30,30);
-   ctx.globalAlpha=alpha*.55;
-   ctx.fillStyle="#48baff";
-   ctx.fillRect(t.x-10,t.y-10,20,20);
+   ctx.globalAlpha=alpha*.88;ctx.shadowColor="#087dff";ctx.shadowBlur=22;ctx.fillStyle="#087dff";ctx.fillRect(t.x-15,t.y-15,30,30);
+   ctx.globalAlpha=alpha*.55;ctx.fillStyle="#48baff";ctx.fillRect(t.x-10,t.y-10,20,20);
   }else{
-   ctx.globalAlpha=alpha*style.alpha;
-   ctx.shadowColor=style.color;
-   ctx.shadowBlur=8;
-   ctx.fillStyle=style.color;
-   const size=style.size;
-   ctx.fillRect(t.x-size/2,t.y-size/2,size,size);
+   ctx.globalAlpha=alpha*style.alpha;ctx.shadowColor=style.color;ctx.shadowBlur=8;ctx.fillStyle=style.color;
+   ctx.fillRect(t.x-style.size/2,t.y-style.size/2,style.size,style.size);
   }
   ctx.restore();
  }
 }
-
 function drawParticles(){
  for(const p of particles){
-  ctx.save();
-  const alpha=Math.max(0,p.life/p.maxLife);
-  ctx.globalAlpha=alpha;
-  ctx.fillStyle=p.color;
-  if(p.kind==="flash"){
-   const scale=1-alpha;
-   ctx.beginPath();
-   ctx.arc(p.x,p.y,p.size*(.5+scale),0,Math.PI*2);
-   ctx.fill();
-  }else{
-   ctx.translate(p.x,p.y);
-   ctx.rotate((1-alpha)*3);
-   ctx.fillRect(-p.size/2,-p.size/2,p.size,p.size);
-  }
+  ctx.save();const alpha=Math.max(0,p.life/p.maxLife);ctx.globalAlpha=alpha;ctx.fillStyle=p.color;
+  if(p.kind==="flash"){const scale=1-alpha;ctx.beginPath();ctx.arc(p.x,p.y,p.size*(.5+scale),0,Math.PI*2);ctx.fill()}
+  else{ctx.translate(p.x,p.y);ctx.rotate((1-alpha)*3);ctx.fillRect(-p.size/2,-p.size/2,p.size,p.size)}
   ctx.restore();
  }
 }
-
 function drawChargeAura(){
  if(!charging||!chargeReady)return;
- const pulse=.5+.5*Math.sin(performance.now()*.012);
- ctx.save();
- ctx.globalAlpha=.3+pulse*.22;
- ctx.strokeStyle="#ffd52b";
- ctx.lineWidth=5+pulse*3;
- ctx.shadowColor="#ffcc22";
- ctx.shadowBlur=25;
- ctx.beginPath();
- ctx.arc(player.x,player.y,player.r+13+pulse*3,0,Math.PI*2);
- ctx.stroke();
- ctx.globalAlpha=.12+pulse*.08;
- ctx.fillStyle="#ffdc42";
- ctx.beginPath();
- ctx.arc(player.x,player.y,player.r+12,0,Math.PI*2);
- ctx.fill();
- ctx.restore();
+ const pulse=.5+.5*Math.sin(performance.now()*.012);ctx.save();
+ ctx.globalAlpha=.3+pulse*.22;ctx.strokeStyle="#ffd52b";ctx.lineWidth=5+pulse*3;ctx.shadowColor="#ffcc22";ctx.shadowBlur=25;
+ ctx.beginPath();ctx.arc(player.x,player.y,player.r+13+pulse*3,0,Math.PI*2);ctx.stroke();
+ ctx.globalAlpha=.12+pulse*.08;ctx.fillStyle="#ffdc42";ctx.beginPath();ctx.arc(player.x,player.y,player.r+12,0,Math.PI*2);ctx.fill();ctx.restore();
 }
-
 function drawBullets(){
- ctx.fillStyle="#333";
  for(const b of bullets){
-  if(b.charged){
-   ctx.save();
-   ctx.fillStyle="#333";
-   ctx.shadowColor="#ffcf35";
-   ctx.shadowBlur=8;
-   ctx.fillRect(b.x-3,b.y-3,6,6);
-   ctx.restore();
-  }else{
-   ctx.beginPath();ctx.arc(b.x,b.y,b.r,0,Math.PI*2);ctx.fill();
-  }
+  if(b.beam){
+   ctx.save();ctx.strokeStyle="#35b9ed";ctx.lineWidth=12;ctx.shadowColor="#48cfff";ctx.shadowBlur=18;
+   ctx.beginPath();ctx.moveTo(b.x,b.y);ctx.lineTo(b.x+b.vx*.18,b.y+b.vy*.18);ctx.stroke();
+   ctx.strokeStyle="#e9fbff";ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(b.x,b.y);ctx.lineTo(b.x+b.vx*.18,b.y+b.vy*.18);ctx.stroke();ctx.restore();
+  }else if(b.charged){
+   ctx.save();ctx.fillStyle="#333";ctx.shadowColor="#ffcf35";ctx.shadowBlur=8;ctx.fillRect(b.x-3,b.y-3,6,6);ctx.restore();
+  }else{ctx.fillStyle="#333";ctx.beginPath();ctx.arc(b.x,b.y,b.r,0,Math.PI*2);ctx.fill()}
  }
  for(const b of enemyBullets){
   ctx.fillStyle="#e34e4e";ctx.beginPath();ctx.arc(b.x,b.y,b.r,0,Math.PI*2);ctx.fill();
   ctx.strokeStyle="#b82f2f";ctx.lineWidth=2;ctx.stroke();
  }
 }
-
 function drawLasers(){
  for(const l of lasers){
   const end=getLaserEnd(l);
   if(l.warning>0){
-   ctx.strokeStyle="rgba(230,55,55,.4)";
-   ctx.lineWidth=3;ctx.setLineDash([12,9]);
-   ctx.beginPath();ctx.moveTo(l.x,l.y);ctx.lineTo(end.x,end.y);ctx.stroke();
-   ctx.setLineDash([]);
+   ctx.strokeStyle="rgba(230,55,55,.4)";ctx.lineWidth=3;ctx.setLineDash([12,9]);
+   ctx.beginPath();ctx.moveTo(l.x,l.y);ctx.lineTo(end.x,end.y);ctx.stroke();ctx.setLineDash([]);
   }else{
-   ctx.strokeStyle="#ed3333";ctx.lineWidth=12;
-   ctx.beginPath();ctx.moveTo(l.x,l.y);ctx.lineTo(end.x,end.y);ctx.stroke();
-   ctx.strokeStyle="#ffaaaa";ctx.lineWidth=3;
-   ctx.beginPath();ctx.moveTo(l.x,l.y);ctx.lineTo(end.x,end.y);ctx.stroke();
+   ctx.strokeStyle="#ed3333";ctx.lineWidth=12;ctx.beginPath();ctx.moveTo(l.x,l.y);ctx.lineTo(end.x,end.y);ctx.stroke();
+   ctx.strokeStyle="#ffaaaa";ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(l.x,l.y);ctx.lineTo(end.x,end.y);ctx.stroke();
   }
  }
 }
-
 function drawBombs(){
  for(const b of bombs){
   if(b.state==="flying"){
-   const y=b.y-(b.height||0);
-   ctx.fillStyle="rgba(0,0,0,.12)";
-   ctx.beginPath();ctx.ellipse(b.x,b.y,10,5,0,0,Math.PI*2);ctx.fill();
-   ctx.fillStyle="#d94b4b";ctx.strokeStyle="#982f2f";ctx.lineWidth=2;
-   ctx.beginPath();ctx.arc(b.x,y,10,0,Math.PI*2);ctx.fill();ctx.stroke();
-   ctx.strokeStyle="#7a3838";ctx.lineWidth=3;
-   ctx.beginPath();ctx.moveTo(b.x,y-9);ctx.lineTo(b.x+5,y-15);ctx.stroke();
+   const y=b.y-(b.height||0);ctx.fillStyle="rgba(0,0,0,.12)";ctx.beginPath();ctx.ellipse(b.x,b.y,10,5,0,0,Math.PI*2);ctx.fill();
+   ctx.fillStyle="#d94b4b";ctx.strokeStyle="#982f2f";ctx.lineWidth=2;ctx.beginPath();ctx.arc(b.x,y,10,0,Math.PI*2);ctx.fill();ctx.stroke();
+   ctx.strokeStyle="#7a3838";ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(b.x,y-9);ctx.lineTo(b.x+5,y-15);ctx.stroke();
   }else if(b.state==="fuse"){
-   ctx.fillStyle="#d94b4b";ctx.strokeStyle="#982f2f";ctx.lineWidth=2;
-   ctx.beginPath();ctx.arc(b.x,b.y,11,0,Math.PI*2);ctx.fill();ctx.stroke();
-   ctx.strokeStyle="#e34c4c";ctx.lineWidth=2;
-   ctx.beginPath();ctx.arc(b.x,b.y,17,0,Math.PI*2);ctx.stroke();
+   ctx.fillStyle="#d94b4b";ctx.strokeStyle="#982f2f";ctx.lineWidth=2;ctx.beginPath();ctx.arc(b.x,b.y,11,0,Math.PI*2);ctx.fill();ctx.stroke();
+   ctx.strokeStyle="#e34c4c";ctx.lineWidth=2;ctx.beginPath();ctx.arc(b.x,b.y,17,0,Math.PI*2);ctx.stroke();
   }else{
    const progress=1-b.explosionTime/.5,radius=b.radius*progress;
    ctx.fillStyle="rgba(230,65,65,.22)";ctx.strokeStyle="#e34c4c";ctx.lineWidth=3;
@@ -1257,13 +1040,9 @@ function drawBombs(){
   }
  }
 }
-
 function drawMinimap(){
- const mw=190,mh=125;
- mctx.clearRect(0,0,mw,mh);
- mctx.fillStyle="#fafafa";mctx.fillRect(0,0,mw,mh);
- mctx.strokeStyle="#ccc";mctx.strokeRect(0,0,mw,mh);
- const sx=mw/WORLD.w,sy=mh/WORLD.h;
+ const mw=190,mh=125;mctx.clearRect(0,0,mw,mh);mctx.fillStyle="#fafafa";mctx.fillRect(0,0,mw,mh);
+ mctx.strokeStyle="#ccc";mctx.strokeRect(0,0,mw,mh);const sx=mw/WORLD.w,sy=mh/WORLD.h;
  for(const e of enemies){
   mctx.fillStyle=e.type==="gunner"?"#b85b5b":e.type==="laser"?"#528bb6":e.type==="bomber"?"#bb8b4d":"#8874ac";
   mctx.fillRect(e.x*sx-2,e.y*sy-2,5,5);
@@ -1271,56 +1050,105 @@ function drawMinimap(){
  mctx.fillStyle="#222";mctx.fillRect(player.x*sx-3,player.y*sy-3,6,6);
  mctx.strokeStyle="#bbb";mctx.strokeRect(camera.x*sx,camera.y*sy,W*sx,H*sy);
 }
-
 function draw(){
- ctx.clearRect(0,0,W,H);
- drawGrid();
+ ctx.clearRect(0,0,W,H);drawGrid();
  let shakeX=0,shakeY=0;
- if(shakeTime>0){
-  shakeX=(Math.random()-.5)*shakePower;
-  shakeY=(Math.random()-.5)*shakePower;
- }
- ctx.save();
- ctx.translate(-camera.x+shakeX,-camera.y+shakeY);
- ctx.strokeStyle="#c9c9c9";ctx.lineWidth=4;
- ctx.strokeRect(0,0,WORLD.w,WORLD.h);
- drawLasers();drawBombs();
- for(const e of enemies)drawEnemy(e);
- drawTrail();drawParticles();
- drawChargeAura();
-
- /* 피격 직후 잠깐 깜빡임 */
- if(player.invulnerable<=0||Math.floor(performance.now()/90)%2===0){
-  drawCharacter(ctx,player.x,player.y,player.r,currentCharacter());
- }
- drawBullets();
- ctx.restore();
-
- ctx.save();
- ctx.strokeStyle="#555";ctx.lineWidth=1;
- ctx.beginPath();ctx.arc(mouse.x,mouse.y,9,0,Math.PI*2);
- ctx.moveTo(mouse.x-14,mouse.y);ctx.lineTo(mouse.x+14,mouse.y);
- ctx.moveTo(mouse.x,mouse.y-14);ctx.lineTo(mouse.x,mouse.y+14);
+ if(shakeTime>0){shakeX=(Math.random()-.5)*shakePower;shakeY=(Math.random()-.5)*shakePower}
+ ctx.save();ctx.translate(-camera.x+shakeX,-camera.y+shakeY);
+ ctx.strokeStyle="#c9c9c9";ctx.lineWidth=4;ctx.strokeRect(0,0,WORLD.w,WORLD.h);
+ drawLasers();drawBombs();for(const e of enemies)drawEnemy(e);
+ drawTrail();drawParticles();drawChargeAura();
+ if(player.invulnerable<=0||Math.floor(performance.now()/90)%2===0)drawCharacter(ctx,player.x,player.y,player.r,currentCharacter());
+ drawBullets();ctx.restore();
+ ctx.save();ctx.strokeStyle="#555";ctx.lineWidth=1;ctx.beginPath();ctx.arc(mouse.x,mouse.y,9,0,Math.PI*2);
+ ctx.moveTo(mouse.x-14,mouse.y);ctx.lineTo(mouse.x+14,mouse.y);ctx.moveTo(mouse.x,mouse.y-14);ctx.lineTo(mouse.x,mouse.y+14);
  ctx.stroke();ctx.restore();
-
  document.getElementById("timer").textContent=Math.floor(elapsed);
- document.getElementById("gameLevel").textContent=level;
- updateHealthHud();
- drawMinimap();
+ document.getElementById("gameLevel").textContent=level;updateHealthHud();updateProgressHud();drawMinimap();
 }
-
 function loop(now){
  if(!running||paused)return;
- const dt=Math.min((now-lastTime)/1000,.035);
- lastTime=now;
- update(dt);
- if(!running)return;
- draw();
- requestAnimationFrame(loop);
+ const dt=Math.min((now-lastTime)/1000,.035);lastTime=now;update(dt);
+ if(!running)return;draw();requestAnimationFrame(loop);
 }
 
-updateCoins();
-updateInfoPages();
+/* 메인 화면 전용 자동 전투 배경 - 실제 게임 데이터와 분리 */
+let demoFrame=0,demoLast=0,demoPlayer={x:0,y:0,vx:0,vy:0},demoEnemies=[],demoShots=[],demoParticles=[],demoDash=0,demoCharge=0,demoFire=0;
+function resetDemo(){
+ demoPlayer={x:W/2,y:H/2,vx:0,vy:0};demoEnemies=[];demoShots=[];demoParticles=[];
+ for(let i=0;i<9;i++)demoEnemies.push({x:Math.random()*W,y:Math.random()*H,r:13+Math.random()*5,hp:1+Math.floor(Math.random()*3),type:i%3});
+ demoDash=0;demoCharge=0;demoFire=0;
+}
+function renderMenuDemo(){
+ if(!demoPlayer.x)resetDemo();
+}
+function demoLoop(now){
+ const dt=Math.min((now-demoLast)/1000,.04)||.016;demoLast=now;demoFrame+=dt;
+ if(document.getElementById("menuScreen").classList.contains("active")){
+  if(!demoPlayer.x)resetDemo();
+  const targetX=W/2+Math.sin(demoFrame*.75)*W*.24;
+  const targetY=H/2+Math.cos(demoFrame*.57)*H*.22;
+  const dx=targetX-demoPlayer.x,dy=targetY-demoPlayer.y;
+  demoPlayer.vx+=(dx*1.8-demoPlayer.vx)*Math.min(1,dt*2.5);
+  demoPlayer.vy+=(dy*1.8-demoPlayer.vy)*Math.min(1,dt*2.5);
+  demoPlayer.x+=demoPlayer.vx*dt;demoPlayer.y+=demoPlayer.vy*dt;
+  demoDash+=dt;demoCharge+=dt;demoFire-=dt;
+  if(demoDash>5){demoDash=0;for(let i=0;i<5;i++)demoParticles.push({x:demoPlayer.x,y:demoPlayer.y,life:.35,max:.35,color:"#168bff"})}
+  if(demoCharge>4.5)demoCharge=0;
+  if(demoFire<=0){
+   demoFire=.22;
+   if(demoEnemies.length){
+    let nearest=demoEnemies.reduce((a,b)=>Math.hypot(a.x-demoPlayer.x,a.y-demoPlayer.y)<Math.hypot(b.x-demoPlayer.x,b.y-demoPlayer.y)?a:b);
+    const ax=nearest.x-demoPlayer.x,ay=nearest.y-demoPlayer.y,len=Math.hypot(ax,ay)||1;
+    demoShots.push({x:demoPlayer.x,y:demoPlayer.y,vx:ax/len*430,vy:ay/len*430});
+   }
+  }
+  for(const s of demoShots){
+   s.x+=s.vx*dt;s.y+=s.vy*dt;
+   for(const e of demoEnemies)if(!e.dead&&Math.hypot(s.x-e.x,s.y-e.y)<e.r+4){
+    e.hp--;s.dead=true;
+    if(e.hp<=0){
+     e.dead=true;
+     for(let i=0;i<9;i++)demoParticles.push({x:e.x,y:e.y,life:.5,max:.5,color:i%2?"#ff9b24":"#ffe45c"});
+    }
+   }
+  }
+  demoShots=demoShots.filter(s=>!s.dead&&s.x>-20&&s.x<W+20&&s.y>-20&&s.y<H+20);
+  demoEnemies=demoEnemies.filter(e=>!e.dead);
+  if(demoEnemies.length<8)demoEnemies.push({x:Math.random()*W,y:Math.random()*H,r:15,hp:2,type:Math.floor(Math.random()*3)});
+  for(const p of demoParticles)p.life-=dt;demoParticles=demoParticles.filter(p=>p.life>0);
+
+  menuCtx.clearRect(0,0,W,H);menuCtx.fillStyle="#f4f4f4";menuCtx.fillRect(0,0,W,H);
+  menuCtx.strokeStyle="#dedede";menuCtx.lineWidth=1;
+  for(let x=0;x<W;x+=40){menuCtx.beginPath();menuCtx.moveTo(x,0);menuCtx.lineTo(x,H);menuCtx.stroke()}
+  for(let y=0;y<H;y+=40){menuCtx.beginPath();menuCtx.moveTo(0,y);menuCtx.lineTo(W,y);menuCtx.stroke()}
+  for(const e of demoEnemies){
+   menuCtx.fillStyle=e.type===0?"#f0dada":e.type===1?"#dceaf4":"#e5dff0";
+   menuCtx.strokeStyle=e.type===0?"#b85b5b":e.type===1?"#528bb6":"#8874ac";menuCtx.lineWidth=2;
+   menuCtx.beginPath();menuCtx.arc(e.x,e.y,e.r,0,Math.PI*2);menuCtx.fill();menuCtx.stroke();
+  }
+  for(const s of demoShots){menuCtx.fillStyle="#333";menuCtx.fillRect(s.x-3,s.y-3,6,6)}
+  for(const p of demoParticles){
+   menuCtx.globalAlpha=p.life/p.max;menuCtx.fillStyle=p.color;
+   menuCtx.fillRect(p.x-4,p.y-4,8,8);menuCtx.globalAlpha=1;
+  }
+  if(demoDash<.22){
+   menuCtx.globalAlpha=.5;menuCtx.fillStyle="#168bff";
+   menuCtx.fillRect(demoPlayer.x-demoPlayer.vx*.035-13,demoPlayer.y-demoPlayer.vy*.035-13,26,26);
+   menuCtx.globalAlpha=1;
+  }
+  const char=currentCharacter();
+  drawCharacter(menuCtx,demoPlayer.x,demoPlayer.y,18,char);
+  if(demoCharge>3.5){
+   menuCtx.strokeStyle="#e8bd27";menuCtx.lineWidth=4;menuCtx.globalAlpha=.65;
+   menuCtx.beginPath();menuCtx.arc(demoPlayer.x,demoPlayer.y,29,0,Math.PI*2);menuCtx.stroke();menuCtx.globalAlpha=1;
+  }
+ }
+ requestAnimationFrame(demoLoop);
+}
+resetDemo();requestAnimationFrame(demoLoop);
+
+updateCoins();updateInfoPages();
 </script>
 </body>
 </html>
